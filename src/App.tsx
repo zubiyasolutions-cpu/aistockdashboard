@@ -1,9 +1,23 @@
 import PriceChart from "./components/PriceChart";
 import StockSearch from "./components/StockSearch";
-import { useStockData } from "./hooks/useStockData";
+import SignalViewer from "./components/SignalViewer";
+
+import { useSignalData } from "./hooks/useSignalData";
 
 function App() {
-  const { data, loadStock } = useStockData();
+  const { signals, loadSignals } = useSignalData();
+
+  const handleSelect = (symbol: string) => {
+    loadSignals(symbol, "15min");
+  };
+
+  // Extract chart data from the 15min timeframe
+  const chartData =
+  signals?.candles?.map((c: number, i: number) => ({
+    time: i,
+    value: c,
+  })) ?? [];
+
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 flex">
@@ -41,66 +55,28 @@ function App() {
 
         {/* Content Area */}
         <main className="flex-1 p-10 overflow-visible relative">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 overflow-visible relative">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
 
             {/* Price Chart */}
-            <div className="bg-gray-900/70 backdrop-blur-xl p-6 rounded-xl border border-gray-800 shadow-lg shadow-black/30 overflow-visible relative z-10">
-              <h2 className="text-lg font-semibold mb-3">Price Chart</h2>
-              <div className="h-64 bg-gray-800/60 rounded overflow-visible">
-                <PriceChart data={Array.isArray(data?.candles) ? data.candles : []} />
-              </div>
-            </div>
-
-            {/* Indicators */}
-            <div className="bg-gray-900/70 backdrop-blur-xl p-6 rounded-xl border border-gray-800 shadow-lg shadow-black/30 overflow-visible relative z-10">
-              <h2 className="text-lg font-semibold mb-3">Indicators</h2>
-              <div className="bg-gray-800/60 rounded p-4 text-gray-300 space-y-2">
-
-                {!data && (
-                  <div className="text-gray-500">
-                    Select a stock to view indicators
-                  </div>
-                )}
-
-                {data && (
-                  <>
-                    <div>
-                      EMA20: {data.indicators?.ema20?.length
-                        ? data.indicators.ema20.at(-1).toFixed(2)
-                        : "N/A"}
-                    </div>
-
-                    <div>
-                      RSI: {data.indicators?.rsi?.length
-                        ? data.indicators.rsi.at(-1).toFixed(2)
-                        : "N/A"}
-                    </div>
-
-                    <div>
-                      MACD: {data.indicators?.macd?.macd?.length
-                        ? data.indicators.macd.macd.at(-1).toFixed(2)
-                        : "N/A"}
-                    </div>
-
-                    <div>
-                      Signal: {data.indicators?.macd?.signal?.length
-                        ? data.indicators.macd.signal.at(-1).toFixed(2)
-                        : "N/A"}
-                    </div>
-                  </>
-                )}
+            <div className="bg-gray-900/70 p-6 rounded-xl border border-gray-800 shadow-lg">
+              <h2 className="text-lg font-semibold mb-3">Price Chart (15min)</h2>
+              <div className="h-64 bg-gray-800/60 rounded">
+                <PriceChart data={chartData} />
               </div>
             </div>
 
             {/* Search */}
-            <div className="bg-gray-900/70 backdrop-blur-xl p-6 rounded-xl border border-gray-800 shadow-lg shadow-black/30 overflow-visible relative z-[9999]">
+            <div className="bg-gray-900/70 p-6 rounded-xl border border-gray-800 shadow-lg">
               <h2 className="text-lg font-semibold mb-3">Search</h2>
-              <div className="bg-gray-800/60 rounded p-2 overflow-visible relative z-[9999]">
-                <StockSearch onSelect={(symbol) => loadStock(symbol)} />
+              <div className="bg-gray-800/60 rounded p-2">
+                <StockSearch onSelect={handleSelect} />
               </div>
             </div>
 
           </div>
+
+          {/* Multi‑Timeframe Signals */}
+          <SignalViewer signals={signals} />
         </main>
       </div>
     </div>
