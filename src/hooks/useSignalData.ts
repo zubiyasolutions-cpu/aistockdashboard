@@ -1,28 +1,16 @@
 import { useState } from "react";
 
 export function useSignalData() {
-  const [loading, setLoading] = useState(false);
   const [signals, setSignals] = useState<any>(null);
 
-  const loadSignals = async (symbol: string, timeframe: string = "15min") => {
-    setLoading(true);
+  const loadSignals = async (symbol: string, timeframe: string) => {
+ const res = await fetch(
+  `http://localhost:3000/api/signal/${symbol}?timeframe=${timeframe}`
+);
 
-    try {
-      const res = await fetch(`http://localhost:3000/api/signal/${symbol}/${timeframe}`);
-      const json = await res.json();
-
-      if (!json || json.error) {
-        setSignals(null);
-      } else {
-        setSignals(json);
-      }
-    } catch (err) {
-      console.error("Signal fetch error:", err);
-      setSignals(null);
-    }
-
-    setLoading(false);
+    const json = await res.json();
+    setSignals(json);
   };
 
-  return { signals, loading, loadSignals };
+  return { signals, loadSignals };
 }
