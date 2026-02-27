@@ -1,24 +1,28 @@
 import { useState } from "react";
 
-export function useStockData() {
+export function useSignalData() {
   const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<any>(null);
+  const [signals, setSignals] = useState<any>(null);
 
-  const loadStock = async (symbol: string) => {
+  const loadSignals = async (symbol: string, timeframe: string) => {
     setLoading(true);
 
-    const res = await fetch(`http://localhost:3000/api/${symbol}`);
-    const json = await res.json();
+    try {
+      const res = await fetch(`http://localhost:3000/api/signal/${symbol}/${timeframe}`);
+      const json = await res.json();
 
-    // Prevent crashes if backend returns error
-    if (!json || json.error) {
-      setData(null);
-    } else {
-      setData(json);
+      if (!json || json.error) {
+        setSignals(null);
+      } else {
+        setSignals(json);
+      }
+    } catch (err) {
+      console.error("Signal fetch error:", err);
+      setSignals(null);
     }
 
     setLoading(false);
   };
 
-  return { data, loading, loadStock };
+  return { signals, loading, loadSignals };
 }

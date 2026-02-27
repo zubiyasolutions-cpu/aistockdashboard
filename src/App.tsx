@@ -1,18 +1,50 @@
+// src/App.tsx
+
+import { useState, useEffect } from "react";
 import PriceChart from "./components/PriceChart";
 import StockSearch from "./components/StockSearch";
-import { useStockData } from "./hooks/useStockData";
+import SignalViewer from "./components/SignalViewer";
+
+import { useSignalData } from "./hooks/useSignalData";
 
 function App() {
-  const { data, loadStock } = useStockData();
+  const { signals, loadSignals } = useSignalData();
+
+  const [interval, setInterval] = useState("15min");
+
+  const handleSelect = (symbol: string) => {
+    loadSignals(symbol, interval);
+  };
+
+  // Reload signals when interval changes
+  useEffect(() => {
+    if (signals?.symbol) {
+      loadSignals(signals.symbol, interval);
+    }
+  }, [interval]);
+
+  const chartData = signals?.candles ?? [];
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 flex">
 
-      {/* Sidebar */}
       <aside className="w-64 bg-gray-900/80 backdrop-blur-xl border-r border-gray-800 p-6 flex flex-col">
         <h2 className="text-xl font-bold mb-8 tracking-wide">
           AI Stock Dashboard
         </h2>
+
+        <div className="mb-6">
+          <label className="text-sm text-gray-400">Interval</label>
+          <select
+            value={interval}
+            onChange={(e) => setInterval(e.target.value)}
+            className="w-full mt-1 p-2 bg-gray-800 text-gray-200 rounded outline-none"
+          >
+            <option value="15min">15m</option>
+            <option value="1h">1h</option>
+            <option value="1day">1D</option>
+          </select>
+        </div>
 
         <nav className="space-y-2 flex-1">
           {["Overview", "Search Stocks", "Indicators", "History"].map((item) => (
@@ -30,77 +62,35 @@ function App() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col">
 
-        {/* Top Navbar */}
         <header className="w-full bg-gray-900/70 backdrop-blur-xl border-b border-gray-800 p-4 flex justify-between items-center">
           <h1 className="text-xl font-semibold">Dashboard</h1>
           <div className="text-sm text-gray-400">Welcome, Raees</div>
         </header>
 
-        {/* Content Area */}
         <main className="flex-1 p-10 overflow-visible relative">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 overflow-visible relative">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
 
-            {/* Price Chart */}
-            <div className="bg-gray-900/70 backdrop-blur-xl p-6 rounded-xl border border-gray-800 shadow-lg shadow-black/30 overflow-visible relative z-10">
-              <h2 className="text-lg font-semibold mb-3">Price Chart</h2>
-              <div className="h-64 bg-gray-800/60 rounded overflow-visible">
-                <PriceChart data={Array.isArray(data?.candles) ? data.candles : []} />
+            <div className="bg-gray-900/70 p-6 rounded-xl border border-gray-800 shadow-lg">
+              <h2 className="text-lg font-semibold mb-3">
+                Price Chart ({interval})
+              </h2>
+              <div className="h-64 bg-gray-800/60 rounded">
+                <PriceChart data={chartData} />
               </div>
             </div>
 
-            {/* Indicators */}
-            <div className="bg-gray-900/70 backdrop-blur-xl p-6 rounded-xl border border-gray-800 shadow-lg shadow-black/30 overflow-visible relative z-10">
-              <h2 className="text-lg font-semibold mb-3">Indicators</h2>
-              <div className="bg-gray-800/60 rounded p-4 text-gray-300 space-y-2">
-
-                {!data && (
-                  <div className="text-gray-500">
-                    Select a stock to view indicators
-                  </div>
-                )}
-
-                {data && (
-                  <>
-                    <div>
-                      EMA20: {data.indicators?.ema20?.length
-                        ? data.indicators.ema20.at(-1).toFixed(2)
-                        : "N/A"}
-                    </div>
-
-                    <div>
-                      RSI: {data.indicators?.rsi?.length
-                        ? data.indicators.rsi.at(-1).toFixed(2)
-                        : "N/A"}
-                    </div>
-
-                    <div>
-                      MACD: {data.indicators?.macd?.macd?.length
-                        ? data.indicators.macd.macd.at(-1).toFixed(2)
-                        : "N/A"}
-                    </div>
-
-                    <div>
-                      Signal: {data.indicators?.macd?.signal?.length
-                        ? data.indicators.macd.signal.at(-1).toFixed(2)
-                        : "N/A"}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Search */}
-            <div className="bg-gray-900/70 backdrop-blur-xl p-6 rounded-xl border border-gray-800 shadow-lg shadow-black/30 overflow-visible relative z-[9999]">
+            <div className="bg-gray-900/70 p-6 rounded-xl border border-gray-800 shadow-lg">
               <h2 className="text-lg font-semibold mb-3">Search</h2>
-              <div className="bg-gray-800/60 rounded p-2 overflow-visible relative z-[9999]">
-                <StockSearch onSelect={(symbol) => loadStock(symbol)} />
+              <div className="bg-gray-800/60 rounded p-2">
+                <StockSearch onSelect={handleSelect} />
               </div>
             </div>
 
           </div>
+
+          <SignalViewer signals={signals} />
         </main>
       </div>
     </div>
